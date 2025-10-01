@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RTSP スライドショー管理</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      header {
+        background: #2c3e50;
+        color: white;
+        padding: 20px 30px;
+      }
+
+      h1 {
+        font-size: 24px;
+        margin-bottom: 10px;
+      }
+
+      .status-bar {
+        display: flex;
+        gap: 20px;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+
+      .status-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .status-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e74c3c;
+      }
+
+      .status-indicator.active {
+        background: #27ae60;
+      }
+
+      /* タブスタイル */
+      .tabs {
+        display: flex;
+        background: #ecf0f1;
+        border-bottom: 2px solid #bdc3c7;
+      }
+
+      .tab {
+        padding: 15px 30px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 500;
+        color: #7f8c8d;
+        border: none;
+        background: none;
+        transition: all 0.3s;
+        position: relative;
+      }
+
+      .tab:hover {
+        background: #d5d8dc;
+        color: #2c3e50;
+      }
+
+      .tab.active {
+        color: #2c3e50;
+        background: white;
+      }
+
+      .tab.active::after {
+        content: "";
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #3498db;
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .main-content {
+        padding: 30px;
+      }
+
+      .section {
+        margin-bottom: 30px;
+      }
+
+      .section-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #2c3e50;
+      }
+
+      .upload-area {
+        border: 2px dashed #bdc3c7;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .upload-area:hover {
+        border-color: #3498db;
+        background: #ecf0f1;
+      }
+
+      .upload-area.dragover {
+        border-color: #27ae60;
+        background: #d5f4e6;
+      }
+
+      .upload-icon {
+        font-size: 48px;
+        margin-bottom: 10px;
+      }
+
+      .image-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+      }
+
+      .image-card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        background: white;
+        transition: transform 0.2s;
+        cursor: move;
+      }
+
+      .image-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .image-card img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+      }
+
+      .image-info {
+        padding: 10px;
+      }
+
+      .image-name {
+        font-size: 12px;
+        color: #7f8c8d;
+        margin-bottom: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .image-caption {
+        width: 100%;
+        padding: 5px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+
+      .image-controls {
+        display: flex;
+        gap: 5px;
+        margin-top: 8px;
+      }
+
+      .btn {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.2s;
+      }
+
+      .btn-primary {
+        background: #3498db;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #2980b9;
+      }
+
+      .btn-success {
+        background: #27ae60;
+        color: white;
+      }
+
+      .btn-success:hover {
+        background: #229954;
+      }
+
+      .btn-danger {
+        background: #e74c3c;
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background: #c0392b;
+      }
+
+      .btn-small {
+        padding: 5px 10px;
+        font-size: 12px;
+        flex: 1;
+      }
+
+      .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+      }
+
+      .storage-info {
+        background: #ecf0f1;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+
+      .storage-bar {
+        height: 20px;
+        background: #bdc3c7;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+
+      .storage-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3498db, #2ecc71);
+        transition: width 0.3s;
+      }
+
+      .current-slide {
+        background: #3498db;
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        font-size: 16px;
+      }
+
+      .error {
+        background: #e74c3c;
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+
+      .success {
+        background: #27ae60;
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+
+      .action-bar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🎬 RTSP スライドショー管理システム</h1>
+        <div class="status-bar">
+          <div class="status-item">
+            <div class="status-indicator" id="rtsp-status"></div>
+            <span>RTSP配信</span>
+          </div>
+          <div class="status-item">
+            <div class="status-indicator" id="slide-status"></div>
+            <span>スライドショー</span>
+          </div>
+          <div class="status-item">
+            <span id="current-slide-info">待機中...</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- タブナビゲーション -->
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('stream1')">
+          📺 ストリーム1
+        </button>
+        <button class="tab" onclick="switchTab('stream2')">
+          📺 ストリーム2
+        </button>
+      </div>
+
+      <!-- ストリーム1のコンテンツ -->
+      <div id="stream1-content" class="tab-content active">
+        <div class="main-content">
+          <div id="message-area-stream1"></div>
+
+          <div class="section">
+            <div class="section-title">📊 ストレージ情報（ストリーム1）</div>
+            <div class="storage-info">
+              <div id="storage-text-stream1">読み込み中...</div>
+              <div class="storage-bar">
+                <div
+                  class="storage-fill"
+                  id="storage-fill-stream1"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">📤 画像アップロード（ストリーム1）</div>
+            <div class="upload-area" id="upload-area-stream1">
+              <div class="upload-icon">📁</div>
+              <p>
+                ここにファイルをドラッグ＆ドロップ<br />またはクリックして選択
+              </p>
+              <input
+                type="file"
+                id="file-input-stream1"
+                multiple
+                accept=".jpg,.jpeg,.png"
+              />
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">🖼️ 画像一覧（ストリーム1）</div>
+            <div class="action-bar">
+              <button class="btn btn-success" onclick="saveChanges('stream1')">
+                💾 変更を保存
+              </button>
+              <button
+                class="btn btn-primary"
+                onclick="refreshImages('stream1')"
+              >
+                🔄 再読み込み
+              </button>
+            </div>
+            <div class="image-grid" id="image-grid-stream1">
+              <!-- 画像カードがここに表示される -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ストリーム2のコンテンツ -->
+      <div id="stream2-content" class="tab-content">
+        <div class="main-content">
+          <div id="message-area-stream2"></div>
+
+          <div class="section">
+            <div class="section-title">📊 ストレージ情報（ストリーム2）</div>
+            <div class="storage-info">
+              <div id="storage-text-stream2">読み込み中...</div>
+              <div class="storage-bar">
+                <div
+                  class="storage-fill"
+                  id="storage-fill-stream2"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">📤 画像アップロード（ストリーム2）</div>
+            <div class="upload-area" id="upload-area-stream2">
+              <div class="upload-icon">📁</div>
+              <p>
+                ここにファイルをドラッグ＆ドロップ<br />またはクリックして選択
+              </p>
+              <input
+                type="file"
+                id="file-input-stream2"
+                multiple
+                accept=".jpg,.jpeg,.png"
+              />
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">🖼️ 画像一覧（ストリーム2）</div>
+            <div class="action-bar">
+              <button class="btn btn-success" onclick="saveChanges('stream2')">
+                💾 変更を保存
+              </button>
+              <button
+                class="btn btn-primary"
+                onclick="refreshImages('stream2')"
+              >
+                🔄 再読み込み
+              </button>
+            </div>
+            <div class="image-grid" id="image-grid-stream2">
+              <!-- 画像カードがここに表示される -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentStream = "stream1";
+      let imagesStream1 = [];
+      let imagesStream2 = [];
+      let hasChangesStream1 = false;
+      let hasChangesStream2 = false;
+
+      // 初期化
+      document.addEventListener("DOMContentLoaded", function () {
+        setupUpload("stream1");
+        setupUpload("stream2");
+        loadImages("stream1");
+        loadImages("stream2");
+        loadStatus();
+
+        // ステータスを定期的に更新
+        setInterval(loadStatus, 3000);
+      });
+
+      // タブ切り替え
+      function switchTab(stream) {
+        currentStream = stream;
+
+        // タブボタンのアクティブ状態を更新
+        document.querySelectorAll(".tab").forEach((tab) => {
+          tab.classList.remove("active");
+        });
+        event.target.classList.add("active");
+
+        // コンテンツの表示を切り替え
+        document.querySelectorAll(".tab-content").forEach((content) => {
+          content.classList.remove("active");
+        });
+        document.getElementById(`${stream}-content`).classList.add("active");
+      }
+
+      // アップロード設定
+      function setupUpload(stream) {
+        const uploadArea = document.getElementById(`upload-area-${stream}`);
+        const fileInput = document.getElementById(`file-input-${stream}`);
+
+        uploadArea.addEventListener("click", () => fileInput.click());
+
+        uploadArea.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          uploadArea.classList.add("dragover");
+        });
+
+        uploadArea.addEventListener("dragleave", () => {
+          uploadArea.classList.remove("dragover");
+        });
+
+        uploadArea.addEventListener("drop", (e) => {
+          e.preventDefault();
+          uploadArea.classList.remove("dragover");
+          handleFiles(e.dataTransfer.files, stream);
+        });
+
+        fileInput.addEventListener("change", (e) => {
+          handleFiles(e.target.files, stream);
+        });
+      }
+
+      // ファイルアップロード処理
+      async function handleFiles(files, stream) {
+        for (let file of files) {
+          await uploadFile(file, stream);
+        }
+        loadImages(stream);
+      }
+
+      async function uploadFile(file, stream) {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        try {
+          const response = await fetch(`/api/images?stream=${stream}`, {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            showMessage(
+              `${file.name} をアップロードしました`,
+              "success",
+              stream
+            );
+          } else {
+            showMessage(
+              `${file.name} のアップロードに失敗: ${data.error}`,
+              "error",
+              stream
+            );
+          }
+        } catch (error) {
+          showMessage(`アップロードエラー: ${error}`, "error", stream);
+        }
+      }
+
+      // 画像一覧読み込み
+      async function loadImages(stream) {
+        try {
+          const response = await fetch(`/api/images?stream=${stream}`);
+          const data = await response.json();
+
+          if (data.success) {
+            if (stream === "stream1") {
+              imagesStream1 = data.images;
+            } else {
+              imagesStream2 = data.images;
+            }
+            renderImages(stream);
+            updateStorageInfo(data.storage, stream);
+          }
+        } catch (error) {
+          showMessage(`画像読み込みエラー: ${error}`, "error", stream);
+        }
+      }
+
+      // 画像表示
+      function renderImages(stream) {
+        const images = stream === "stream1" ? imagesStream1 : imagesStream2;
+        const grid = document.getElementById(`image-grid-${stream}`);
+
+        if (images.length === 0) {
+          grid.innerHTML =
+            '<p style="grid-column: 1/-1; text-align: center; padding: 40px; color: #7f8c8d;">画像がありません</p>';
+          return;
+        }
+
+        // 順序でソート
+        images.sort((a, b) => a.order - b.order);
+
+        grid.innerHTML = images
+          .map(
+            (img) => `
+                <div class="image-card" data-id="${img.id}" draggable="true">
+                    <img src="/thumbnails/${
+                      img.thumbnail
+                    }?stream=${stream}" alt="${img.original_filename}">
+                    <div class="image-info">
+                        <div class="image-name" title="${
+                          img.original_filename
+                        }">${img.original_filename}</div>
+                        <input type="text" class="image-caption" placeholder="説明文" 
+                               value="${img.caption || ""}" 
+                               onchange="updateCaption(${
+                                 img.id
+                               }, this.value, '${stream}')">
+                        <label class="checkbox-label">
+                            <input type="checkbox" ${
+                              img.enabled ? "checked" : ""
+                            } 
+                                   onchange="toggleEnabled(${
+                                     img.id
+                                   }, this.checked, '${stream}')">
+                            配信対象
+                        </label>
+                        <div class="image-controls">
+                            <button class="btn btn-danger btn-small" onclick="deleteImage(${
+                              img.id
+                            }, '${stream}')">削除</button>
+                        </div>
+                    </div>
+                </div>
+            `
+          )
+          .join("");
+
+        setupDragAndDrop(stream);
+      }
+
+      // ドラッグ＆ドロップで並び替え
+      function setupDragAndDrop(stream) {
+        const cards = document.querySelectorAll(
+          `#image-grid-${stream} .image-card`
+        );
+
+        cards.forEach((card) => {
+          card.addEventListener("dragstart", handleDragStart);
+          card.addEventListener("dragover", handleDragOver);
+          card.addEventListener("drop", (e) => handleDrop(e, stream));
+        });
+      }
+
+      let draggedElement = null;
+
+      function handleDragStart(e) {
+        draggedElement = this;
+        e.dataTransfer.effectAllowed = "move";
+      }
+
+      function handleDragOver(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        return false;
+      }
+
+      function handleDrop(e, stream) {
+        e.preventDefault();
+
+        if (draggedElement !== this) {
+          const grid = document.getElementById(`image-grid-${stream}`);
+          const allCards = Array.from(grid.children);
+          const draggedIndex = allCards.indexOf(draggedElement);
+          const targetIndex = allCards.indexOf(this);
+
+          if (draggedIndex < targetIndex) {
+            this.parentNode.insertBefore(draggedElement, this.nextSibling);
+          } else {
+            this.parentNode.insertBefore(draggedElement, this);
+          }
+
+          updateOrder(stream);
+        }
+
+        return false;
+      }
+
+      // 順序更新
+      function updateOrder(stream) {
+        const cards = document.querySelectorAll(
+          `#image-grid-${stream} .image-card`
+        );
+        const orders = Array.from(cards).map((card, index) => ({
+          id: parseInt(card.dataset.id),
+          order: index,
+        }));
+
+        const images = stream === "stream1" ? imagesStream1 : imagesStream2;
+
+        // メモリ上の順序を更新
+        orders.forEach((item) => {
+          const img = images.find((i) => i.id === item.id);
+          if (img) img.order = item.order;
+        });
+
+        if (stream === "stream1") {
+          hasChangesStream1 = true;
+        } else {
+          hasChangesStream2 = true;
+        }
+      }
+
+      // 説明文更新
+      function updateCaption(id, caption, stream) {
+        const images = stream === "stream1" ? imagesStream1 : imagesStream2;
+        const img = images.find((i) => i.id === id);
+        if (img) {
+          img.caption = caption;
+          if (stream === "stream1") {
+            hasChangesStream1 = true;
+          } else {
+            hasChangesStream2 = true;
+          }
+        }
+      }
+
+      // 有効/無効切り替え
+      function toggleEnabled(id, enabled, stream) {
+        const images = stream === "stream1" ? imagesStream1 : imagesStream2;
+        const img = images.find((i) => i.id === id);
+        if (img) {
+          img.enabled = enabled;
+          if (stream === "stream1") {
+            hasChangesStream1 = true;
+          } else {
+            hasChangesStream2 = true;
+          }
+        }
+      }
+
+      // 画像削除
+      async function deleteImage(id, stream) {
+        if (!confirm("この画像を削除してもよろしいですか？")) return;
+
+        try {
+          const response = await fetch(`/api/images/${id}?stream=${stream}`, {
+            method: "DELETE",
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            showMessage("画像を削除しました", "success", stream);
+            loadImages(stream);
+          } else {
+            showMessage(`削除エラー: ${data.error}`, "error", stream);
+          }
+        } catch (error) {
+          showMessage(`削除エラー: ${error}`, "error", stream);
+        }
+      }
+
+      // 変更保存
+      async function saveChanges(stream) {
+        const hasChanges =
+          stream === "stream1" ? hasChangesStream1 : hasChangesStream2;
+
+        if (!hasChanges) {
+          showMessage("変更はありません", "success", stream);
+          return;
+        }
+
+        try {
+          // 順序を保存
+          const cards = document.querySelectorAll(
+            `#image-grid-${stream} .image-card`
+          );
+          const orders = Array.from(cards).map((card, index) => ({
+            id: parseInt(card.dataset.id),
+            order: index,
+          }));
+
+          await fetch(`/api/images/order?stream=${stream}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orders }),
+          });
+
+          // 各画像の設定を保存
+          const images = stream === "stream1" ? imagesStream1 : imagesStream2;
+          for (let img of images) {
+            await fetch(`/api/images/${img.id}?stream=${stream}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                caption: img.caption,
+                enabled: img.enabled,
+              }),
+            });
+          }
+
+          if (stream === "stream1") {
+            hasChangesStream1 = false;
+          } else {
+            hasChangesStream2 = false;
+          }
+
+          showMessage("変更を保存しました", "success", stream);
+          loadImages(stream);
+        } catch (error) {
+          showMessage(`保存エラー: ${error}`, "error", stream);
+        }
+      }
+
+      // 再読み込み
+      function refreshImages(stream) {
+        loadImages(stream);
+        showMessage("画像を再読み込みしました", "success", stream);
+      }
+
+      // ステータス読み込み
+      async function loadStatus() {
+        try {
+          const response = await fetch("/api/status");
+          const data = await response.json();
+
+          if (data.success) {
+            // RTSP状態
+            const rtspIndicator = document.getElementById("rtsp-status");
+            if (data.rtsp.running) {
+              rtspIndicator.classList.add("active");
+            } else {
+              rtspIndicator.classList.remove("active");
+            }
+
+            // スライド状態
+            const slideIndicator = document.getElementById("slide-status");
+            if (data.slide.running) {
+              slideIndicator.classList.add("active");
+            } else {
+              slideIndicator.classList.remove("active");
+            }
+
+            // 現在のスライド情報
+            const slideInfo = document.getElementById("current-slide-info");
+            if (data.slide.current_image) {
+              slideInfo.textContent = `${data.slide.current_image} (残り ${data.slide.remaining_seconds}秒)`;
+            } else {
+              slideInfo.textContent = "待機中...";
+            }
+          }
+        } catch (error) {
+          console.error("ステータス取得エラー:", error);
+        }
+      }
+
+      // ストレージ情報更新
+      function updateStorageInfo(storage, stream) {
+        const storageText = document.getElementById(`storage-text-${stream}`);
+        const storageFill = document.getElementById(`storage-fill-${stream}`);
+
+        const usedMB = (storage.used / 1024 / 1024).toFixed(2);
+        const maxMB = (storage.max / 1024 / 1024).toFixed(2);
+        const percentage = storage.percentage.toFixed(1);
+
+        storageText.textContent = `使用容量: ${usedMB} MB / ${maxMB} MB (${percentage}%)`;
+        storageFill.style.width = `${percentage}%`;
+      }
+
+      // メッセージ表示
+      function showMessage(text, type, stream) {
+        const messageArea = document.getElementById(`message-area-${stream}`);
+        const div = document.createElement("div");
+        div.className = type;
+        div.textContent = text;
+        messageArea.appendChild(div);
+
+        setTimeout(() => {
+          div.remove();
+        }, 5000);
+      }
+    </script>
+  </body>
+</html>

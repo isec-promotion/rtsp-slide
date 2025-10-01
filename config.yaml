@@ -1,0 +1,59 @@
+# RTSP Slide Show System - 設定ファイル
+
+# RTSP配信設定
+rtsp:
+  host: "0.0.0.0"
+  port: 8554
+  stream1_path: "/slide1"
+  stream2_path: "/slide2"
+
+# 映像設定
+video:
+  resolution: "1080p" # 720p または 1080p
+  fps: 10 # 5, 10, または 15
+  bitrate: 2000000 # ビットレート (bps)
+
+# スライドショー設定
+slideshow:
+  default_duration: 10 # 秒（1-600）
+  default_fit_mode: "fit" # fit, fill, center
+  transition_effect: "none" # none, fade, slide
+
+# テロップ設定
+caption:
+  enabled: true
+  font_size: 24
+  position: "bottom" # bottom, top
+  background_alpha: 0.7
+  text_color: "#FFFFFF"
+  background_color: "#000000"
+
+# 管理UI設定
+web:
+  host: "0.0.0.0"
+  port: 8080
+  auth_enabled: false
+  auth_username: ""
+  auth_password: ""
+
+# 画像管理設定
+images:
+  upload_dir: "data/images"
+  thumbnail_dir: "data/thumbnails"
+  max_file_size: 10485760 # 10MB
+  max_total_size: 1073741824 # 1GB
+  allowed_extensions: ["jpg", "jpeg", "png"]
+  thumbnail_size: [200, 200]
+
+# ログ設定
+logging:
+  level: "INFO" # DEBUG, INFO, WARNING, ERROR
+  file: "logs/rtsp-slide.log"
+  max_size: 10485760 # 10MB
+  backup_count: 5
+
+# システム設定
+system:
+  auto_restart: true
+  restart_delay: 5 # 秒
+  max_restart_attempts: 3

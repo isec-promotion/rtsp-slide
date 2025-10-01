@@ -1,0 +1,19 @@
+[Unit]
+Description=RTSP Slide Show System
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/rtsp-slide
+ExecStart=/usr/bin/python3 /home/pi/rtsp-slide/main.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# 環境変数
+Environment="PYTHONUNBUFFERED=1"
+
+[Install]
+WantedBy=multi-user.target
